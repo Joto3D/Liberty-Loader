@@ -69,7 +69,7 @@ struct MenuBarContent: View {
         }
         Divider()
         Button("Launch Helldivers 2", action: model.launch)
-            .disabled(model.crossOver == nil || model.game == nil || model.isGameRunning)
+            .disabled(!model.canLaunch)
         Button("Force Quit Bottle", action: model.forceQuit)
             .disabled(model.game == nil)
         Picker("DirectX", selection: Binding(get: { model.directX }, set: { model.directX = $0 })) {

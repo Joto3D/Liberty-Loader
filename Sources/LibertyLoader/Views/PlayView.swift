@@ -56,10 +56,9 @@ struct PlayView: View {
                         Label(model.isGameRunning ? LocalizedStringKey("Deployed") : LocalizedStringKey("Launch"), systemImage: model.isGameRunning ? "checkmark" : "play.fill")
                     }
                     .buttonStyle(HDPrimaryButtonStyle(large: true))
-                    // Obelisk starts the game itself; launching it through
-                    // CrossOver's wine would run the wrong stack entirely.
-                    .disabled(!model.canLaunch || model.crossOver == nil || model.game == nil || model.isGameRunning)
-                    .help(model.canLaunch ? "" : "This install is managed by \(model.game?.source.displayName ?? "another launcher"). Start the game from there.")
+                    // Obelisk installs: Launch presses Play in Obelisk (see ObeliskLauncher).
+                    .disabled(!model.canLaunch)
+                    .help(model.launchesThroughObelisk ? "Deploys your mods, then presses Play in Obelisk for you." : "")
                     .keyboardShortcut(.return, modifiers: .command)
 
                     Button(action: model.forceQuit) {

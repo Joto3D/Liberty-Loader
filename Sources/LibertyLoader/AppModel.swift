@@ -223,9 +223,18 @@ final class AppModel {
         }
     }
 
-    /// Obelisk runs the game itself, so Liberty Loader must not offer to launch
-    /// it through CrossOver's wine.
-    var canLaunch: Bool { game?.source.canLaunchThroughCrossOver ?? false }
+    /// Obelisk runs the game itself, so Liberty Loader never launches it through
+    /// CrossOver's wine; for Obelisk installs, Launch presses Play in Obelisk instead.
+    var launchesThroughObelisk: Bool {
+        guard let game else { return false }
+        return game.source == .obelisk || ObeliskLauncher.isObeliskInstall(gameRoot: game.gameRoot)
+    }
+
+    var canLaunch: Bool {
+        guard let game, !isGameRunning else { return false }
+        if launchesThroughObelisk { return true }
+        return game.source.canLaunchThroughCrossOver && crossOver != nil
+    }
 
     var deployer: PatchDeployer? {
         game.map { PatchDeployer(dataDir: $0.dataDir, stateDirectory: supportDirectory) }
@@ -248,8 +257,9 @@ final class AppModel {
     // MARK: Launch
 
     func launch() {
-        guard let crossOver else { return fail(LibertyError.crossOverNotFound) }
         guard let game else { return fail(LibertyError.gameNotFound) }
+        if launchesThroughObelisk { return launchThroughObelisk() }
+        guard let crossOver else { return fail(LibertyError.crossOverNotFound) }
         do {
             try syncMods()
             let args = directX.launchArguments(extra: launchArguments)
@@ -260,6 +270,28 @@ final class AppModel {
             showStuckPrompt = false
         } catch {
             fail(error)
+        }
+    }
+
+    /// Obelisk installs: deploy mods, then press Play in Obelisk through its accessibility action.
+    /// Obelisk runs the game (runtime, Steam, anti-cheat); the CrossOver watchdog doesn't apply.
+    private func launchThroughObelisk() {
+        do {
+            try syncMods()
+        } catch {
+            return fail(error)
+        }
+        statusMessage = String(localized: "Starting Helldivers 2 in Obelisk…")
+        Task {
+            let result = await Task.detached { () -> Result<String, Error> in
+                Result { try ObeliskLauncher.launch() }
+            }.value
+            switch result {
+            case .success:
+                statusMessage = String(localized: "Helldivers 2 is starting in Obelisk.")
+            case .failure(let error):
+                fail(error)
+            }
         }
     }
 
