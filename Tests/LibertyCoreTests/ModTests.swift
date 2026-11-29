@@ -156,6 +156,36 @@ final class ModTests: TempDirTestCase {
         XCTAssertEqual(store.mods.map(\.name), ["A", "B", "C"])
     }
 
+    func testOverlapOnlyWhenTheSameResourceIsReplaced() throws {
+        // Minimal patch TOC: magic, 1 type, n entries, 60 header bytes, one 32-byte type record,
+        // then 80-byte entries starting with file ID and type hash.
+        func toc(_ ids: [UInt64], type: UInt64 = 0xCD4238C6A0C69E32) -> Data {
+            var d = Data()
+            func u32(_ v: UInt32) { withUnsafeBytes(of: v.littleEndian) { d.append(contentsOf: $0) } }
+            func u64(_ v: UInt64) { withUnsafeBytes(of: v.littleEndian) { d.append(contentsOf: $0) } }
+            u32(0xF000_0011); u32(1); u32(UInt32(ids.count)); u32(0); d.append(Data(count: 56))
+            u64(0); u64(type); u64(UInt64(ids.count)); u32(16); u32(64)
+            for id in ids { u64(id); u64(type); d.append(Data(count: 64)) }
+            return d
+        }
+        func put(_ path: String, _ data: Data) throws {
+            let url = tmp.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: url)
+        }
+        try put("a/\(hashA).patch_0", toc([1, 2]))
+        try put("b/\(hashA).patch_0", toc([3]))          // same archive, different resource
+        try put("c/\(hashA).patch_0", toc([2, 9]))       // shares resource 2 with A
+        let mod = { (name: String) in
+            ResolvedMod(id: UUID(), name: name.uppercased(), patchSets: PatchSet.collect(in: [self.tmp.appendingPathComponent(name)]))
+        }
+        let deployer = PatchDeployer(dataDir: tmp.appendingPathComponent("data"), stateDirectory: tmp.appendingPathComponent("state"))
+
+        XCTAssertNil(deployer.plan(for: [mod("a"), mod("b")]).conflicts[hashA])
+        XCTAssertEqual(deployer.plan(for: [mod("a"), mod("b"), mod("c")]).conflicts[hashA], ["A", "C"])
+        XCTAssertEqual(PatchContents.resources(in: tmp.appendingPathComponent("c/\(hashA).patch_0"))?.count, 2)
+    }
+
     func testDeployRenumbersAndKeepsSiblingsTogether() throws {
         let data = tmp.appendingPathComponent("data")
         try write("\(hashA).patch_0", "foreign", in: data)   // installed by something else

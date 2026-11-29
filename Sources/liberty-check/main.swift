@@ -88,6 +88,7 @@ let tests: [TestCase] = [
     test(ModTests.self, "ModTests.testInstallFolderUnwrapsAndUsesManifest") { try $0.testInstallFolderUnwrapsAndUsesManifest() },
     test(ModTests.self, "ModTests.testInstallRejectsFolderWithoutPatches") { try $0.testInstallRejectsFolderWithoutPatches() },
     test(ModTests.self, "ModTests.testMoveMatchesOnMoveSemantics") { try $0.testMoveMatchesOnMoveSemantics() },
+    test(ModTests.self, "ModTests.testOverlapOnlyWhenTheSameResourceIsReplaced") { try $0.testOverlapOnlyWhenTheSameResourceIsReplaced() },
     test(ModTests.self, "ModTests.testDeployRenumbersAndKeepsSiblingsTogether") { try $0.testDeployRenumbersAndKeepsSiblingsTogether() },
     test(ModTests.self, "ModTests.testPathGuard") { $0.testPathGuard() },
     test(PerformanceTests.self, "PerformanceTests.testParsesTopLevelAndNestedEntries") { $0.testParsesTopLevelAndNestedEntries() },
