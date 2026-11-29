@@ -55,6 +55,7 @@ public struct PatchDeployer {
 
         var plan = Plan()
         var touchedBy: [String: [String]] = [:]
+        var patchesByHash: [String: [(mod: String, url: URL)]] = [:]
         for mod in mods {
             for patch in mod.patchSets {
                 let index = nextIndex[patch.hash] ?? 0
@@ -71,10 +72,44 @@ public struct PatchDeployer {
                 if touchedBy[patch.hash]?.last != mod.name {
                     touchedBy[patch.hash, default: []].append(mod.name)
                 }
+                if let main = patch.files[""] {
+                    patchesByHash[patch.hash, default: []].append((mod.name, main))
+                }
             }
         }
-        plan.conflicts = touchedBy.filter { $0.value.count > 1 }
+        plan.conflicts = Self.realConflicts(touchedBy: touchedBy, patches: patchesByHash)
         return plan
+    }
+
+    /// Archives where two mods replace the same resource, with the mods involved in load order.
+    ///
+    /// Patching the same archive is not a conflict on its own: the game applies every patch, and
+    /// only a resource present in more than one is decided by load order. A patch whose contents
+    /// can't be read counts as overlapping, so a real conflict is never hidden.
+    static func realConflicts(touchedBy: [String: [String]],
+                              patches: [String: [(mod: String, url: URL)]]) -> [String: [String]] {
+        var result: [String: [String]] = [:]
+        for (hash, names) in touchedBy where names.count > 1 {
+            var byMod: [String: Set<PatchContents.Resource>] = [:]
+            var unreadable = Set<String>()
+            for (mod, url) in patches[hash] ?? [] {
+                if let resources = PatchContents.resources(in: url) {
+                    byMod[mod, default: []].formUnion(resources)
+                } else {
+                    unreadable.insert(mod)
+                }
+            }
+            var involved = Set<String>()
+            for (i, a) in names.enumerated() {
+                for b in names[(i + 1)...] {
+                    let clash = unreadable.contains(a) || unreadable.contains(b)
+                        || !(byMod[a] ?? []).isDisjoint(with: byMod[b] ?? [])
+                    if clash { involved.formUnion([a, b]) }
+                }
+            }
+            if involved.count > 1 { result[hash] = names.filter { involved.contains($0) } }
+        }
+        return result
     }
 
     /// Makes the data folder match `mods` exactly.
