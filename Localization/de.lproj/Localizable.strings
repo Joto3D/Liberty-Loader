@@ -439,3 +439,11 @@
 "“%@” didn't run in your last game session" = "„%@“ ist bei deiner letzten Spielrunde nicht gelaufen";
 "“%@” is kept at the bottom of the list, as its description asks." = "„%@“ bleibt ganz unten in der Liste, wie es ihre Beschreibung verlangt.";
 "“%@” is kept at the top of the list, as its description asks." = "„%@“ bleibt ganz oben in der Liste, wie es ihre Beschreibung verlangt.";
+
+/* Obelisk launch */
+"Liberty Loader needs the Accessibility permission to press Play in Obelisk. Allow it in System Settings → Privacy & Security → Accessibility, then press Launch again." = "Liberty Loader braucht die Bedienungshilfen-Berechtigung, um in Obelisk auf Spielen zu drücken. Erlaube sie unter Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen und drücke dann erneut auf Starten.";
+"Obelisk was not found in Applications." = "Obelisk wurde im Programme-Ordner nicht gefunden.";
+"Obelisk is open, but its Helldivers 2 Play button was not found. Press Play in Obelisk yourself." = "Obelisk ist geöffnet, aber die Spielen-Taste für Helldivers 2 wurde nicht gefunden. Drücke in Obelisk selbst auf Spielen.";
+"Starting Helldivers 2 in Obelisk…" = "Helldivers 2 wird in Obelisk gestartet…";
+"Helldivers 2 is starting in Obelisk." = "Helldivers 2 startet in Obelisk.";
+"Deploys your mods, then presses Play in Obelisk for you." = "Stellt deine Mods bereit und drückt dann in Obelisk für dich auf Spielen.";
