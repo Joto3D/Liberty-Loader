@@ -58,14 +58,17 @@ struct PlayView: View {
                     .buttonStyle(HDPrimaryButtonStyle(large: true))
                     // Obelisk installs: Launch presses Play in Obelisk (see ObeliskLauncher).
                     .disabled(!model.canLaunch)
-                    .help(model.launchesThroughObelisk ? "Deploys your mods, then presses Play in Obelisk for you." : "")
+                    // HellForge installs: Launch adds the mods to HellForge and opens it; the player starts the session there.
+                    .help(model.syncsThroughHellForge
+                          ? Text("Adds your mods to HellForge, then opens HellForge. Start the session there.")
+                          : Text(model.launchesThroughObelisk ? "Deploys your mods, then presses Play in Obelisk for you." : ""))
                     .keyboardShortcut(.return, modifiers: .command)
 
                     Button(action: model.forceQuit) {
                         Label("Force Quit Bottle", systemImage: "xmark.octagon")
                     }
                     .buttonStyle(HDSecondaryButtonStyle(color: .hdDanger))
-                    .disabled(model.crossOver == nil || model.game == nil)
+                    .disabled(model.crossOver == nil || model.game == nil || model.syncsThroughHellForge)
                     .help("Stops the game, Steam and any stuck Wine processes in this bottle.")
                     if let memory = model.gameMemory {
                         MemoryChip(bytes: memory, level: model.gameMemoryLevel)

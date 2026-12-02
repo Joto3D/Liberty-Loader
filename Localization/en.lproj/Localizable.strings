@@ -447,3 +447,19 @@
 "Starting Helldivers 2 in Obelisk…" = "Starting Helldivers 2 in Obelisk…";
 "Helldivers 2 is starting in Obelisk." = "Helldivers 2 is starting in Obelisk.";
 "Deploys your mods, then presses Play in Obelisk for you." = "Deploys your mods, then presses Play in Obelisk for you.";
+
+/* HellForge target */
+"HellForge" = "HellForge";
+"HellForge is open. Start the session there." = "HellForge is open. Start the session there.";
+"HellForge refused “%@”: %@" = "HellForge refused “%@”: %@";
+"HellForge updated: %lld added, %lld removed." = "HellForge updated: %lld added, %lld removed.";
+"HellForge’s answer to “%@” could not be read." = "HellForge’s answer to “%@” could not be read.";
+"HellForge’s command-line tool was not found at %@." = "HellForge’s command-line tool was not found at %@.";
+"HellForge.app was not found in Applications." = "HellForge.app was not found in Applications.";
+"HellForge’s mods are up to date." = "HellForge’s mods are up to date.";
+"Not added to HellForge: %@ (%@)" = "Not added to HellForge: %@ (%@)";
+"Removed %lld Liberty Loader mods from HellForge." = "Removed %lld Liberty Loader mods from HellForge.";
+"Updating HellForge’s mods…" = "Updating HellForge’s mods…";
+"already in HellForge as “%@”" = "already in HellForge as “%@”";
+"“%@” has no patch files HellForge could load." = "“%@” has no patch files HellForge could load.";
+"Adds your mods to HellForge, then opens HellForge. Start the session there." = "Adds your mods to HellForge, then opens HellForge. Start the session there.";

@@ -185,7 +185,22 @@ let tests: [TestCase] = [
     test(NexusPagingTests.self, "NexusPagingTests.testGraphQLErrorsArrayIsFailure") { try $0.testGraphQLErrorsArrayIsFailure() },
     test(NexusPagingTests.self, "NexusPagingTests.testMissingModsNodeIsMalformed") { try $0.testMissingModsNodeIsMalformed() },
     test(NexusPagingTests.self, "NexusPagingTests.testDifferentOffsetsProduceDifferentRequests") { try $0.testDifferentOffsetsProduceDifferentRequests() },
-    test(NexusPagingTests.self, "NexusPagingTests.testRequestHeadersAndQuery") { try $0.testRequestHeadersAndQuery() }
+    test(NexusPagingTests.self, "NexusPagingTests.testRequestHeadersAndQuery") { try $0.testRequestHeadersAndQuery() },
+    test(HellForgeTests.self, "HellForgeTests.testParsesModList") { try $0.testParsesModList() },
+    test(HellForgeTests.self, "HellForgeTests.testParsesBatchAndSingleAnswers") { try $0.testParsesBatchAndSingleAnswers() },
+    test(HellForgeTests.self, "HellForgeTests.testErrorReasonDropsPrefix") { $0.testErrorReasonDropsPrefix() },
+    test(HellForgeTests.self, "HellForgeTests.testCommandBuilding") { $0.testCommandBuilding() },
+    test(HellForgeTests.self, "HellForgeTests.testScannerFindsInstallationWithNativeCLI") { try $0.testScannerFindsInstallationWithNativeCLI() },
+    test(HellForgeTests.self, "HellForgeTests.testOtherSourcesStillDeployIntoData") { $0.testOtherSourcesStillDeployIntoData() },
+    test(HellForgeTests.self, "HellForgeTests.testSlugMatchesHellForge") { $0.testSlugMatchesHellForge() },
+    test(HellForgeTests.self, "HellForgeTests.testLayoutMapsOptionsAndChoice") { try $0.testLayoutMapsOptionsAndChoice() },
+    test(HellForgeTests.self, "HellForgeTests.testLayoutOfLegacyManifestAndNoSelection") { try $0.testLayoutOfLegacyManifestAndNoSelection() },
+    test(HellForgeTests.self, "HellForgeTests.testLayoutWithoutManifest") { try $0.testLayoutWithoutManifest() },
+    test(HellForgeTests.self, "HellForgeTests.testStageWritesHellForgeManifest") { try $0.testStageWritesHellForgeManifest() },
+    test(HellForgeTests.self, "HellForgeTests.testPlanAddsUpdatesRemovesAndSkipsDuplicates") { try $0.testPlanAddsUpdatesRemovesAndSkipsDuplicates() },
+    test(HellForgeTests.self, "HellForgeTests.testSettleCommandsSwitchesPicksAndOrdersOnlyOurMods") { try $0.testSettleCommandsSwitchesPicksAndOrdersOnlyOurMods() },
+    test(HellForgeTests.self, "HellForgeTests.testSyncDrivesTheCLI") { try $0.testSyncDrivesTheCLI() },
+    test(HellForgeTests.self, "HellForgeTests.testRefusedBatchFallsBackToOneByOne") { try $0.testRefusedBatchFallsBackToOneByOne() }
 ]
 
 var passed = 0, failed = 0, skipped = 0

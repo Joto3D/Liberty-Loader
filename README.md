@@ -59,6 +59,20 @@ CrossOver.app/Contents/SharedSupport/CrossOver/bin/wine --bottle <bottle> \
 Going through Steam keeps login and anti-cheat working. Mods are synced to the game folder
 right before launch. **Force Quit Bottle** runs `wineboot --kill` for stuck sessions.
 
+### HellForge installations
+A HellForge installation (its own offline game copy, run on Obelisk's engine) is
+found under `~/Library/Application Support/HellForge/prefix/pfx/drive_c/users/<user>/Documents/HellForge`
+when it has the native CLI, `app/cli-macos/HellForge.Cli`. HellForge stages mods itself at the start of
+every session, so Liberty Loader never writes into its `game/data`. Instead it drives HellForge's CLI
+(`mods`, `mod-add`, `mod-switch`, `mod-pack`, `mod-order`, `mod-remove`):
+
+- Each mod is added as a cosmetic pack with a generated `manifest.json`, id `pack.<Liberty Loader mod id>`.
+  Which HellForge id came from which mod is kept in `hellforge-<key>.json` in Liberty Loader's support folder.
+- Enabled, options, variants and load order follow Liberty Loader's list (its last mod is HellForge's top mod).
+  Only mods Liberty Loader added are ever switched, reordered or removed.
+- A mod already added to HellForge by other means is not added twice.
+- **Launch** applies the mods and opens HellForge.app; the session is started there.
+
 ### Mods
 Helldivers 2 mods are patch files in `Helldivers 2/data`: `<hash>.patch_<n>` plus optional
 `.gpu_resources` / `.stream` files. Higher numbers override lower ones.

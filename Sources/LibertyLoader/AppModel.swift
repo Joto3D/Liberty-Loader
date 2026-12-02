@@ -60,6 +60,11 @@ final class AppModel {
     // Setup assistant
     var showSetup = false
 
+    // HellForge target (see AppModel+HellForge.swift)
+    var isSyncingHellForge = false
+    var hellForgeSyncPending = false
+    var openHellForgeAfterSync = false
+
     // Discord
     var discordEnabled: Bool {
         didSet { UserDefaults.standard.set(discordEnabled, forKey: Keys.discordEnabled); updateDiscord() }
@@ -226,18 +231,21 @@ final class AppModel {
     /// Obelisk runs the game itself, so Liberty Loader never launches it through
     /// CrossOver's wine; for Obelisk installs, Launch presses Play in Obelisk instead.
     var launchesThroughObelisk: Bool {
-        guard let game else { return false }
+        guard let game, game.source != .hellForge else { return false }
         return game.source == .obelisk || ObeliskLauncher.isObeliskInstall(gameRoot: game.gameRoot)
     }
 
     var canLaunch: Bool {
         guard let game, !isGameRunning else { return false }
+        if syncsThroughHellForge { return HellForgeApp.locate() != nil }
         if launchesThroughObelisk { return true }
         return game.source.canLaunchThroughCrossOver && crossOver != nil
     }
 
+    /// Nil for HellForge, whose `game/data` belongs to HellForge alone.
     var deployer: PatchDeployer? {
-        game.map { PatchDeployer(dataDir: $0.dataDir, stateDirectory: supportDirectory) }
+        guard let game, game.source.deploysIntoDataFolder else { return nil }
+        return PatchDeployer(dataDir: game.dataDir, stateDirectory: supportDirectory)
     }
 
     // MARK: Discovery
@@ -258,6 +266,7 @@ final class AppModel {
 
     func launch() {
         guard let game else { return fail(LibertyError.gameNotFound) }
+        if syncsThroughHellForge { return launchThroughHellForge() }
         if launchesThroughObelisk { return launchThroughObelisk() }
         guard let crossOver else { return fail(LibertyError.crossOverNotFound) }
         do {
@@ -296,7 +305,8 @@ final class AppModel {
     }
 
     func forceQuit() {
-        guard let crossOver, let game else { return }
+        // HellForge's sessions clean up after themselves; STOP is in HellForge.
+        guard let crossOver, let game, game.source != .hellForge else { return }
         crashDetector.userWillStopGame()
         do {
             try GameLauncher.killBottle(crossOver: crossOver, game: game)
@@ -375,6 +385,8 @@ final class AppModel {
         customPresets = presetStore.custom
         if let store, let deployer {
             conflicts = deployer.plan(for: store.resolvedEnabledMods()).conflicts
+        } else if syncsThroughHellForge {
+            conflicts = [:]
         }
     }
 
@@ -431,6 +443,10 @@ final class AppModel {
     /// Returns false when nothing was applied.
     @discardableResult
     func syncMods() throws -> Bool {
+        if syncsThroughHellForge {
+            startHellForgeSync()
+            return true
+        }
         guard let store, let deployer else { return false }
         guard !isGameRunning else {
             statusMessage = String(localized: "Mods can't be applied while Helldivers 2 is running. Quit the game and press Apply Now.")
@@ -449,13 +465,15 @@ final class AppModel {
 
     func applyModsNow() {
         perform {
-            if try syncMods() {
+            // HellForge's sync runs in the background and reports for itself.
+            if try syncMods(), !syncsThroughHellForge {
                 statusMessage = String(localized: "Mods applied to the game folder.")
             }
         }
     }
 
     func purgeMods() {
+        if syncsThroughHellForge { return removeHellForgeMods() }
         perform {
             try deployer?.purge()
             statusMessage = String(localized: "Removed all mod files. The game folder is vanilla again.")

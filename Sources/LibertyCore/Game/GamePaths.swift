@@ -16,6 +16,9 @@ public struct GamePaths: Equatable, Sendable {
     public let source: InstallSource
     /// Set when the game is not at the Steam-shaped path under `libraryURL`.
     private let gameRootOverride: URL?
+    /// A HellForge installation's folder (the one with `hellforge-install.json`).
+    /// Nil for every other source.
+    public let hellForgeRoot: URL?
 
     public init(bottleURL: URL, steamRootURL: URL, libraryURL: URL,
                 source: InstallSource = .crossOver, gameRootOverride: URL? = nil) {
@@ -24,6 +27,21 @@ public struct GamePaths: Equatable, Sendable {
         self.libraryURL = libraryURL
         self.source = source
         self.gameRootOverride = gameRootOverride
+        self.hellForgeRoot = nil
+    }
+
+    /// A HellForge installation. Its game copy is `<root>/game`, but mods must
+    /// never be written there: HellForge stages them itself from `<root>/mods`
+    /// at the start of every session, so Liberty Loader drives its CLI instead.
+    /// `prefixRoot` is the folder containing `drive_c`.
+    public init(hellForgeRoot root: URL, prefixRoot: URL) {
+        let game = root.appendingPathComponent("game", isDirectory: true)
+        self.bottleURL = prefixRoot
+        self.steamRootURL = game
+        self.libraryURL = game
+        self.source = .hellForge
+        self.gameRootOverride = game
+        self.hellForgeRoot = root
     }
 
     /// An Obelisk install, where the game lives outside the prefix entirely.

@@ -12,13 +12,22 @@ public enum InstallSource: Equatable, Sendable {
     case crossOver
     /// An Obelisk install under `~/Library/Application Support/com.zagrios.obelisk`.
     case obelisk
+    /// A HellForge installation: an offline copy of the game that HellForge
+    /// runs on Obelisk's engine. Its mods go through HellForge's own CLI.
+    case hellForge
 
     public var displayName: String {
         switch self {
         case .crossOver: return "CrossOver"
         case .obelisk: return "Obelisk"
+        case .hellForge: return "HellForge"
         }
     }
+
+    /// Whether mods are copied into the game's `data` folder by `PatchDeployer`.
+    /// HellForge verifies its game copy and stages mods itself each session, so
+    /// anything written into its `game/data` would be wrong or wiped.
+    public var deploysIntoDataFolder: Bool { self != .hellForge }
 
     /// Obelisk runs the game itself; Liberty Loader can mod it but must not
     /// try to launch it through CrossOver's wine.
@@ -51,11 +60,14 @@ public struct GameInstall: Identifiable, Equatable, Sendable {
 public struct InstallScanner: Sendable {
     public let bottles: BottleScanner
     public let obelisk: ObeliskScanner
+    public let hellForge: HellForgeScanner
 
     public init(bottles: BottleScanner = BottleScanner(),
-                obelisk: ObeliskScanner = ObeliskScanner()) {
+                obelisk: ObeliskScanner = ObeliskScanner(),
+                hellForge: HellForgeScanner = HellForgeScanner()) {
         self.bottles = bottles
         self.obelisk = obelisk
+        self.hellForge = hellForge
     }
 
     /// Resolves a persisted selection against a list of installs.
@@ -72,7 +84,9 @@ public struct InstallScanner: Sendable {
             ?? installs.first
     }
 
-    /// CrossOver bottles that contain the game, then Obelisk installs.
+    /// CrossOver bottles that contain the game, then Obelisk installs, then
+    /// HellForge installations. HellForge comes last so that a first launch
+    /// (no saved selection) still picks the user's normal game.
     public func installs() -> [GameInstall] {
         let fromBottles = bottles.bottlesWithGame().compactMap { bottle -> GameInstall? in
             guard let paths = bottle.game else { return nil }
@@ -81,7 +95,10 @@ public struct InstallScanner: Sendable {
         let fromObelisk = obelisk.installs().map {
             GameInstall(name: InstallSource.obelisk.displayName, paths: $0)
         }
-        return fromBottles + fromObelisk
+        let fromHellForge = hellForge.installs().map {
+            GameInstall(name: InstallSource.hellForge.displayName, paths: $0)
+        }
+        return fromBottles + fromObelisk + fromHellForge
     }
 }
 
