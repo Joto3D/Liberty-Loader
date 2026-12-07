@@ -7,7 +7,9 @@ import Foundation
 ///
 ///     com.zagrios.obelisk/
 ///       Games/Steam/steam-<appID>-windows/          <- bin/, data/
-///       Prefixes/steam-<appID>-windows-linux/prefix <- drive_c/
+///       Prefixes/steam-<appID>-windows-linux/prefix <- drive_c/ (Linux engine)
+///       Prefixes/steam-<appID>-windows/             <- drive_c/ (Rosetta engine)
+///       LaunchSettings/steam-<appID>-windows.json   <- {"engine": "Rosetta", ...}
 ///
 /// The suffixes are not fixed: the platform tail (`-windows`, `-windows-linux`)
 /// depends on how Obelisk installed the title, so discovery matches on the
@@ -32,17 +34,56 @@ public struct ObeliskScanner: Sendable {
     /// uninstall, must not be returned.
     public func installs(appID: String = GamePaths.steamAppID) -> [GamePaths] {
         let stem = "steam-\(appID)-"
-        let prefixes = prefixRoots(stem: stem)
-        guard let prefixRoot = prefixes.first else { return [] }
+        let fallbackPrefixes = prefixRoots(stem: stem)
 
         var seen = Set<String>()
         var result: [GamePaths] = []
         for gameRoot in gameRoots(appID: appID, stem: stem) {
             let key = gameRoot.standardizedFileURL.resolvingSymlinksInPath().path
             guard seen.insert(key).inserted, Self.looksInstalled(gameRoot) else { continue }
+            // A game that was installed but never started has no prefix yet; point at the
+            // one its engine will create, so mods can be set up before the first launch.
+            let prefixRoot = prefixRoot(forInstall: gameRoot.lastPathComponent)
+                ?? fallbackPrefixes.first
+                ?? enginePrefixes(forInstall: gameRoot.lastPathComponent)[0]
             result.append(GamePaths(obeliskGameRoot: gameRoot, prefixRoot: prefixRoot))
         }
         return result
+    }
+
+    // MARK: - Engine
+
+    /// The engine a game runs on, as chosen in Obelisk's Launch settings.
+    public enum Engine: String, Sendable {
+        case linux = "Linux"
+        case rosetta = "Rosetta"
+    }
+
+    /// The engine saved in `LaunchSettings/<install>.json`, or nil when the player kept
+    /// Obelisk's default (the file only exists once a setting differs from the default).
+    public func savedEngine(forInstall name: String) -> Engine? {
+        let file = root.appendingPathComponent("LaunchSettings/\(name).json")
+        guard let data = try? Data(contentsOf: file),
+              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let engine = object["engine"] as? String else { return nil }
+        return Engine(rawValue: engine)
+    }
+
+    /// Obelisk keeps one prefix per engine for each install: the Linux engine's in
+    /// `Prefixes/<install>-linux/prefix`, Rosetta's directly in `Prefixes/<install>`.
+    /// The engine in use comes first; Helldivers 2's Obelisk profile defaults to Linux.
+    func enginePrefixes(forInstall name: String) -> [URL] {
+        let prefixes = root.appendingPathComponent("Prefixes")
+        let linux = prefixes.appendingPathComponent("\(name)-linux/prefix", isDirectory: true)
+        let rosetta = prefixes.appendingPathComponent(name, isDirectory: true)
+        return savedEngine(forInstall: name) == .rosetta ? [rosetta, linux] : [linux, rosetta]
+    }
+
+    /// The first engine prefix that Wine has actually created (it has a `drive_c`).
+    func prefixRoot(forInstall name: String) -> URL? {
+        enginePrefixes(forInstall: name).first {
+            FileManager.default.fileExists(atPath: $0.appendingPathComponent("drive_c").path)
+        }
     }
 
     // MARK: - Game directories
